@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { epley1RM, summarizeSets, formatSets, formatNumber } from '../calc.js'
-import { exerciseHistory, workoutComparison, findProblems, filterRows, exerciseList } from '../analysis.js'
+import { exercisesByDays, sessionStats, exerciseHistory, workoutComparison, findProblems, filterRows, exerciseList } from '../analysis.js'
 import { createSampleData } from '../sample.js'
 import { createSession } from '../schema.js'
 import { backupToJSON, parseBackup } from '../backup.js'
@@ -146,4 +146,53 @@ it('обновляет программу, сохраняя id трениров�
   expect(updated.program.weeks[2].workouts[0].items.map((i) => exerciseNames.get(i.exerciseId))).toEqual([
     'Бок на ручке тотраза', 'Отведение срыв', 'Пронатор на блоке',
   ])
+})
+
+describe('аналитика на телефоне', () => {
+  const sessions = [
+    { id: 'a', date: '2026-12-24', cycle: 6, exercises: [
+      { exerciseId: 'press', sets: [{ weight: 20, reps: 12, warmup: true }, { weight: 75, reps: 5 }] },
+      { exerciseId: 'press', sets: [{ weight: 70, reps: 6 }] },
+      { exerciseId: 'pull', sets: [{ weight: 0, reps: 9 }] },
+    ] },
+    { id: 'b', date: '2026-12-24', cycle: 6, exercises: [
+      { exerciseId: 'press', sets: [{ weight: 50, reps: 8 }] },
+    ] },
+  ]
+
+  it('объединяет повторные упражнения только в пределах одной тренировки', () => {
+    const stats = sessionStats(sessions, 'press')
+    expect(stats).toHaveLength(2)
+    expect(stats[0]).toMatchObject({ maxWeight: 75, volume: 795, reps: 11, workSets: 2 })
+    expect(stats[1].volume).toBe(400)
+  })
+
+  it('учитывает упражнения без отягощения и исключает разминку', () => {
+    expect(sessionStats(sessions)[0]).toMatchObject({ volume: 795, reps: 20, workSets: 3 })
+    expect(sessionStats(sessions, 'pull')).toHaveLength(1)
+    expect(sessionStats(sessions, 'missing')).toEqual([])
+  })
+})
+
+it('выбирает лучший подход по Ломбарди отдельно от максимального веса', () => {
+  function stats(pairs) {
+    const sets = pairs.map(([weight, reps, warmup]) => ({ weight, reps, warmup }))
+    return sessionStats([{ exercises: [{ exerciseId: 'x', sets }] }], 'x')[0]
+  }
+  const s = stats([[50, 8], [60, 1], [55, 5], [80, 8, true]])
+  expect(s.bestSet).toMatchObject({ weight: 55, reps: 5 })
+  expect(s.lombardi).toBeCloseTo(64.6, 1)
+  expect(s.heaviestSet).toMatchObject({ weight: 60, reps: 1 })
+  expect(stats([[55, 7], [60, 3]]).bestSet.weight).toBe(60)
+  expect(stats([[55, 8], [60, 3]]).bestSet.weight).toBe(55)
+  expect(stats([[60, 3], [60, 5]]).heaviestSet.reps).toBe(5)
+})
+
+it('считает уникальные дни с рабочими подходами и разрешает ничьи по алфавиту', () => {
+  const ex = (name, warmup = false) => ({ exerciseId: name, exerciseName: name, sets: [{ warmup }] })
+  expect(exercisesByDays([
+    { date: '2026-12-01', exercises: [ex('Жим'), ex('Жим'), ex('Спина'), ex('Бицепс')] },
+    { date: '2026-12-01', exercises: [ex('Жим')] },
+    { date: '2026-12-02', exercises: [ex('Спина'), ex('Бицепс', true)] },
+  ]).map(e => [e.name, e.days])).toEqual([['Спина', 2], ['Бицепс', 1], ['Жим', 1]])
 })

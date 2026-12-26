@@ -86,6 +86,15 @@ async function onFileChosen(event) {
       <h1 class="topbar__title">Данные</h1>
     </header>
 
+    <label class="card">
+      <strong class="card__title">Тема</strong>
+      <select class="input" v-model="state.settings.theme">
+        <option value="dark">Тёмная</option>
+        <option value="light">Светлая</option>
+        <option value="system">Как в системе</option>
+      </select>
+    </label>
+
     <p v-if="message" class="card notice">{{ message }}</p>
     <p v-if="error" class="card notice notice--error">{{ error }}</p>
 

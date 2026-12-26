@@ -16,24 +16,25 @@
   --radius: 14px;
   /* Минимальный размер того, во что тыкают пальцем. */
   --tap: 52px;
-  color-scheme: light dark;
+  color-scheme: light;
+  --series-1: #2563eb;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --border: #30363d;
-    --primary: #071832;
-    --accent: #a0b5d2;
-    --primary-pressed: #040f24;
-    --easy: #3fb950;
-    --hard: #f0883e;
-    --danger: #f85149;
-    --chip: #21262d;
-  }
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --series-1: #80b5ff;
+  --bg: #0d1117;
+  --card: #161b22;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --border: #30363d;
+  --primary: #071832;
+  --accent: #a0b5d2;
+  --primary-pressed: #040f24;
+  --easy: #3fb950;
+  --hard: #f0883e;
+  --danger: #f85149;
+  --chip: #21262d;
 }
 
 * {
@@ -50,6 +51,7 @@ body {
 }
 
 button,
+select,
 input {
   font: inherit;
   color: inherit;
@@ -62,17 +64,20 @@ button {
 /* ---------- Каркас ---------- */
 
 .screen {
+  --gutter: clamp(14px, 5vw, 22px);
   max-width: 560px;
   margin: 0 auto;
-  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  padding: 12px var(--gutter) calc(32px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
 }
 
 .screen__title {
-  margin: 8px 4px;
-  font-size: 26px;
+  margin: 0;
+  font-size: clamp(23px, 6.8vw, 28px);
+  letter-spacing: -0.035em;
 }
 
 .topbar {
@@ -81,40 +86,74 @@ button {
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: -12px -12px 0;
-  padding: 8px 12px;
+  gap: 4px;
+  margin: -12px calc(-1 * var(--gutter)) 0;
+  padding: 4px 8px;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
+.topbar .btn--icon {
+  border: 0;
+  background: transparent;
+  flex-basis: 44px;
+  font-size: 23px;
+}
+
 .topbar__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
 }
 
-.card--action {
-  text-align: left;
-  border-color: var(--accent);
-  gap: 2px;
+.card + .card {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
 }
 
 .card__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+
+.home-header .btn {
+  background: transparent;
+  border: 0;
+  padding: 0 3px;
+  min-height: 44px;
+  color: var(--accent);
+}
+
+.card--action, .card--warn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  gap: 2px;
+}
+
+.card--action strong {
+  font-size: 20px;
+}
+
+.analytics-link {
+  min-height: var(--tap);
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .row {
@@ -502,11 +541,8 @@ button {
 
 /* ---------- Данные / уведомления ---------- */
 
-.card--warn {
-  text-align: left;
-  gap: 2px;
-  border-color: var(--hard);
-  color: var(--text);
+.card--warn .small {
+  color: var(--muted);
 }
 
 .card--warn strong,
@@ -523,11 +559,10 @@ button {
 }
 
 .notice {
-  border-color: var(--easy);
+  color: var(--easy);
 }
 
 .notice--error {
-  border-color: var(--danger);
   color: var(--danger);
 }
 
@@ -542,16 +577,25 @@ button {
   list-style: none;
 }
 
-.exercise-options__toggle::-webkit-details-marker {
+.exercise-options__toggle::-webkit-details-marker,
+.journal summary::-webkit-details-marker {
   display: none;
 }
 
-.exercise-options__toggle::before {
-  content: '▸';
+.chevron {
+  flex: none;
+  color: var(--muted);
 }
 
-.exercise-options[open] > .exercise-options__toggle::before {
-  content: '▾';
+details[open] > summary > .chevron,
+.exercise__toggle[aria-expanded="true"] > .chevron {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chevron {
+    transition: transform 160ms ease-out;
+  }
 }
 
 .exercise-options__body {
@@ -588,71 +632,85 @@ button {
   cursor: pointer;
 }
 
-.exercise__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .exercise__body {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Упражнения образуют единый список, раскрытое выделяется фоном. */
+/* Единый список упражнений. */
 .exercise-list {
   border-top: 1px solid var(--border);
 }
 
 .exercise {
-  padding: 6px 12px;
+  padding: 9px 0;
   border-bottom: 1px solid var(--border);
 }
 
 .exercise--active {
-  padding-bottom: 14px;
-  background: var(--card);
+  padding-bottom: 18px;
 }
 
 .exercise__body {
   padding-top: 8px;
 }
 
-/* Общая рамка и равные сегменты вместо отдельных плашек. */
 .segments {
   display: flex;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 
 .segment {
   flex: 1 0 0;
-  min-width: 80px;
-  min-height: var(--tap);
-  padding: 8px;
+  min-width: 86px;
+  min-height: 44px;
+  padding: 6px 3px;
   border: 0;
-  border-right: 1px solid var(--border);
+  border-bottom: 2px solid transparent;
   background: transparent;
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 15px;
   overflow-wrap: anywhere;
 }
 
-.segment:last-child {
-  border-right: 0;
-}
-
 .segment--active {
-  background: var(--primary);
-  color: var(--primary-text);
+  border-bottom-color: var(--series-1);
+  color: var(--text);
   font-weight: 600;
 }
 
-/* Ввод подхода: цифры крупнее, кнопки сохраняют размер для нажатия. */
+.card.workout-picker {
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.workout-picker .segments {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.workout-picker .segment {
+  min-width: 80px;
+  min-height: var(--tap);
+  border-bottom: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.workout-picker .segment + .segment {
+  border-left: 1px solid var(--border);
+}
+
+.workout-picker .segment--active {
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
 .exercise-inputs .stepper__row {
   height: 68px;
   border-bottom: 1px solid var(--border);
@@ -678,15 +736,6 @@ button {
 
 .exercise-inputs .stepper__row:focus-within {
   border-color: var(--accent);
-}
-
-.exercise-remove {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--danger);
 }
 
 .workout-menu {
@@ -733,21 +782,50 @@ button {
   background: var(--chip);
 }
 
+.exercise__summary {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .exercise__name {
-  flex: 0 1 auto;
   font-size: 18px;
 }
 
 .exercise__previous {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
-  text-align: right;
+  line-height: 1.4;
+}
+
+.journal__month + .journal__month {
+  border-top: 1px solid var(--border);
+}
+
+.journal summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.journal summary span:first-of-type::first-letter {
+  text-transform: uppercase;
+}
+
+.journal summary .muted {
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.journal__week {
+  margin-left: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .workout-menu__action--danger {
@@ -770,13 +848,8 @@ button {
   color: var(--text);
 }
 
-.journal {
-  margin-top: 8px;
-  padding: 0 4px;
-}
-
 .journal > .card__title {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 
 .journal__item {
@@ -867,7 +940,7 @@ button {
 }
 
 .program-week + .program-week {
-  border-top: 2px solid var(--muted);
+  border-top: 1px solid var(--border);
   padding-top: 18px;
 }
 
@@ -911,7 +984,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.exercise--recorded .exercise__name {
+.exercise--recorded:not(.exercise--active) .exercise__name {
   color: var(--muted);
   font-weight: 400;
 }
@@ -957,4 +1030,13 @@ button {
 
 .add-set:active {
   background: var(--primary-pressed);
+}
+
+/* Общий компонент графика читает цвета из корневого элемента. */
+:root {
+  --surface: var(--card);
+  --text-muted: var(--muted);
+  --text-secondary: var(--text);
+  --grid: var(--chip);
+  --axis: var(--border);
 }

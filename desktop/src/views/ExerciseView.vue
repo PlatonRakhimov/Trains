@@ -5,7 +5,7 @@ import { exerciseList, exerciseHistory, groupEntries } from '@shared/analysis.js
 import { formatSets, round1, formatNumber } from '@shared/calc.js'
 import { workoutCode } from '@shared/schema.js'
 import { formatDateRu } from '@shared/date.js'
-import LineChart from '../components/LineChart.vue'
+import LineChart from '@shared/LineChart.vue'
 
 const props = defineProps({ rows: { type: Array, required: true } })
 

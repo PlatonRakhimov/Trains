@@ -18,13 +18,17 @@ const title = computed(() => {
 
 // ---------- Разовое упражнение ----------
 const adding = ref(false)
-const menuOpen = ref(false)
+// Открыто одно меню — тренировки или конкретного упражнения.
+const openMenu = ref(null)
+function toggleMenu(id) {
+  openMenu.value = openMenu.value === id ? null : id
+}
 // Одновременно раскрыто только выбранное упражнение.
 const activeExerciseId = ref(null)
 const usedIds = computed(() => session.value.exercises.map((e) => e.exerciseId))
 
 function showExercisePicker() {
-  menuOpen.value = false
+  openMenu.value = null
   adding.value = true
 }
 
@@ -36,8 +40,10 @@ function addExercise(exercise) {
 }
 
 function removeExercise(index) {
+  openMenu.value = null
   const ex = session.value.exercises[index]
-  if (ex.sets.length && !confirm(`Убрать «${ex.exerciseName}» вместе с подходами?`)) return
+  if ((ex.sets.length || ex.note?.trim()) &&
+      !confirm(`Убрать «${ex.exerciseName}» из этой тренировки? Записанные подходы и заметки к упражнению удалятся.`)) return
   session.value.exercises.splice(index, 1)
   if (activeExerciseId.value === ex.id) activeExerciseId.value = null
 }
@@ -68,7 +74,7 @@ function undoDelete() {
 onBeforeUnmount(() => clearTimeout(undoTimer))
 
 function removeSession() {
-  menuOpen.value = false
+  openMenu.value = null
   if (!confirm('Удалить данные о тренировке вместе со всеми записанными подходами?')) return
   deleteSession(props.sessionId)
   emit('back')
@@ -76,7 +82,7 @@ function removeSession() {
 </script>
 
 <template>
-  <main v-if="session" class="screen" @click="menuOpen = false" @keydown.esc="menuOpen = false">
+  <main v-if="session" class="screen" @click="openMenu = null" @keydown.esc="openMenu = null">
     <header class="topbar">
       <button class="btn btn--icon" aria-label="Назад" @click="emit('back')">←</button>
       <h1 class="topbar__title grow">{{ title }}</h1>
@@ -84,11 +90,11 @@ function removeSession() {
         <button
           class="workout-menu__toggle"
           aria-label="Действия с тренировкой"
-          :aria-expanded="menuOpen"
+          :aria-expanded="openMenu === 'workout'"
           aria-controls="workout-actions"
-          @click="menuOpen = !menuOpen"
+          @click="toggleMenu('workout')"
         >⋮</button>
-        <div v-if="menuOpen" id="workout-actions" class="workout-menu__panel">
+        <div v-if="openMenu === 'workout'" id="workout-actions" class="workout-menu__panel">
           <button class="workout-menu__action" @click="showExercisePicker">Добавить упражнение</button>
           <button class="workout-menu__action workout-menu__action--danger" @click="removeSession">Удалить данные о тренировке</button>
         </div>
@@ -110,6 +116,8 @@ function removeSession() {
         :session="session"
         :item="item"
         :active="activeExerciseId === item.id"
+        :menu-open="openMenu === item.id"
+        @toggle-menu="toggleMenu(item.id)"
         @toggle="activeExerciseId = activeExerciseId === item.id ? null : item.id"
         @remove="removeExercise(i)"
         @delete-set="(setId) => deleteSet(item, setId)"

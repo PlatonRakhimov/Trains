@@ -1,12 +1,14 @@
 <script setup>
+import ChevronIcon from '../components/ChevronIcon.vue'
 import { ref, computed, watch } from 'vue'
 import { state, startSession, exportReminderDue, daysSinceExport } from '../store.js'
 import { suggestNext, cycleForManualPick } from '@shared/order.js'
 import { weekLabel, workoutLabel } from '@shared/schema.js'
+import { journalMonths } from '@shared/history.js'
 import { todayISO, formatDateRu } from '@shared/date.js'
 import NumberStepper from '../components/NumberStepper.vue'
 
-const emit = defineEmits(['open', 'program', 'data'])
+const emit = defineEmits(['open', 'program', 'data', 'analytics'])
 
 const weeks = computed(() => state.program.weeks)
 const next = computed(() => suggestNext(state.program, state.sessions))
@@ -64,8 +66,7 @@ const todaySession = computed(() => {
   return last && last.date === todayISO() ? last : null
 })
 
-// Последние записи, свежие сверху.
-const recent = computed(() => state.sessions.slice(-20).reverse())
+const months = computed(() => journalMonths(state.sessions))
 
 const setCount = (session) => session.exercises.reduce((n, e) => n + e.sets.length, 0)
 const sessionTitle = (s) => {
@@ -85,7 +86,7 @@ function setsLabel(session) {
 
 <template>
   <main class="screen">
-    <div class="row row--between">
+    <div class="row row--between home-header">
       <h1 class="screen__title">Тренировки</h1>
       <div class="row">
         <button class="btn btn--small" @click="emit('program')">Программа</button>
@@ -113,7 +114,7 @@ function setsLabel(session) {
       <button class="btn btn--primary" @click="emit('program')">Открыть программу</button>
     </section>
 
-    <section v-else class="card">
+    <section v-else class="card workout-picker">
       <h2 class="card__title">Новая тренировка</h2>
 
       <p class="label">Неделя</p>
@@ -156,15 +157,29 @@ function setsLabel(session) {
       </template>
     </section>
 
-    <section v-if="recent.length" class="journal">
+    <button class="analytics-link row" @click="emit('analytics')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 3v18h18M7 15l5-6 4 3 5-7" />
+      </svg>
+      <strong class="grow">Аналитика</strong>
+      <ChevronIcon />
+    </button>
+
+    <section v-if="months.length" class="journal">
       <h2 class="card__title">Журнал</h2>
-      <button v-for="s in recent" :key="s.id" class="list-item journal__item" @click="emit('open', s.id)">
-        <span class="journal__text">
-          <strong class="journal__name">{{ sessionTitle(s) }}</strong>
-          <span class="muted small">{{ formatDateRu(s.date, true) }} · цикл {{ s.cycle }} · {{ setsLabel(s) }}</span>
-        </span>
-        <span class="muted" aria-hidden="true">›</span>
-      </button>
+      <details v-for="(month, m) in months" :key="month.key" class="journal__month" :open="m === 0">
+        <summary><ChevronIcon /><span>{{ month.label }}</span><span class="muted">{{ month.count }}</span></summary>
+        <details v-for="(week, w) in month.weeks" :key="week.start" class="journal__week" :open="!m && !w">
+          <summary><ChevronIcon /><span>{{ week.label }}</span><span class="muted">{{ week.sessions.length }}</span></summary>
+          <button v-for="s in week.sessions" :key="s.id" class="list-item journal__item" @click="emit('open', s.id)">
+            <span class="journal__text">
+              <strong class="journal__name">{{ sessionTitle(s) }}</strong>
+              <span class="muted small">{{ formatDateRu(s.date, true) }} · цикл {{ s.cycle }} · {{ setsLabel(s) }}</span>
+            </span>
+            <ChevronIcon />
+          </button>
+        </details>
+      </details>
     </section>
   </main>
 </template>

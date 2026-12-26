@@ -29,6 +29,7 @@ export const state = reactive({
 
 function defaultSettings() {
   return {
+    theme: 'dark',
     weightStep: DEFAULT_WEIGHT_STEP,
     lastExportAt: null,
     persistRequested: false,

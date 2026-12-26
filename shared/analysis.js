@@ -1,5 +1,5 @@
-// Аналитика для десктопа. На вход — строки из parseWorkoutsCSV().
-import { summarizeSets, formatSets } from './calc.js'
+// Аналитика дневника и выгрузок CSV.
+import { summarizeSets, formatSets, isWorkSet } from './calc.js'
 import { workoutCode } from './schema.js'
 
 // ---------- Фильтр ----------
@@ -162,4 +162,63 @@ export function findProblems(rows, { noGrowthCycles = 3 } = {}) {
 
   const order = (x, y) => x.week - y.week || x.day - y.day || x.exerciseName.localeCompare(y.exerciseName, 'ru')
   return { noGrowth: noGrowth.sort(order) }
+}
+
+// Частота за всю историю, независимо от фильтров выбранного графика.
+export function exercisesByDays(sessions) {
+  const byId = new Map()
+  for (const { date, exercises } of sessions) {
+    for (const { exerciseId: id, exerciseName: name, sets } of exercises) {
+      if (!sets.some(isWorkSet)) continue
+      const item = byId.get(id) ?? { id, name, lastDate: date, dates: new Set() }
+      if (date >= item.lastDate) {
+        item.name = name
+        item.lastDate = date
+      }
+      if (date) item.dates.add(date)
+      byId.set(id, item)
+    }
+  }
+  return [...byId.values()]
+    .map(({ id, name, dates }) => ({ id, name, days: dates.size }))
+    .sort((a, b) => b.days - a.days || a.name.localeCompare(b.name, 'ru'))
+}
+
+// Сравниваем без округления, округляем только при выводе.
+function bestSets(sets) {
+  let bestSet = sets[0]
+  let heaviestSet = sets[0]
+  let lombardi = 0
+  for (const set of sets) {
+    const score = set.weight * set.reps ** 0.1
+    if (score > lombardi || (score === lombardi && set.reps > bestSet.reps)) {
+      bestSet = set
+      lombardi = score
+    }
+    if (set.weight > heaviestSet.weight ||
+        (set.weight === heaviestSet.weight && set.reps > heaviestSet.reps)) {
+      heaviestSet = set
+    }
+  }
+  return { lombardi, bestSet, heaviestSet }
+}
+
+// В дневнике одна точка соответствует одной тренировке, даже если в этот день их было две.
+export function sessionStats(sessions, exerciseId = null) {
+  const result = []
+  for (const session of sessions) {
+    const sets = session.exercises
+      .filter(e => !exerciseId || e.exerciseId === exerciseId)
+      .flatMap(e => e.sets)
+      .filter(isWorkSet)
+    if (!sets.length) continue
+    const { id, date, cycle } = session
+    result.push({
+      id, date, cycle, sets,
+      ...summarizeSets(sets),
+      ...(exerciseId ? bestSets(sets) : {}),
+      reps: sets.reduce((sum, set) => sum + set.reps, 0),
+    })
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date))
 }

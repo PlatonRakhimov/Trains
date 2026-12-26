@@ -1,14 +1,16 @@
 <script setup>
+import ChevronIcon from './ChevronIcon.vue'
 import { ref, reactive, computed } from 'vue'
 import { state, weightStepFor } from '../store.js'
 import { createSet } from '@shared/schema.js'
-import { formatSets, isWorkSet } from '@shared/calc.js'
-import { previousSameWorkout, lastSetsOfExercise } from '@shared/order.js'
+import { isWorkSet } from '@shared/calc.js'
+import { exerciseHints } from '@shared/history.js'
 import { formatDateRu } from '@shared/date.js'
 import NumberStepper from './NumberStepper.vue'
 
 const props = defineProps({
   session: { type: Object, required: true },
+  menuOpen: Boolean,
   active: { type: Boolean, default: false },
   // Упражнение внутри тренировки: { exerciseId, exerciseName, note, sets }
   item: { type: Object, required: true },
@@ -17,12 +19,9 @@ const emit = defineEmits(['remove', 'toggle', 'delete-set'])
 
 const step = computed(() => weightStepFor(props.item.exerciseId))
 
-// Это же упражнение в этой же тренировке прошлого цикла.
-const previous = computed(() => {
-  const s = previousSameWorkout(state.sessions, props.session, props.session.id)
-  const ex = s?.exercises.find((e) => e.exerciseId === props.item.exerciseId && e.sets.length > 0)
-  return ex ? { session: s, exercise: ex } : null
-})
+const hints = computed(() => exerciseHints(state.sessions, props.session, props.item.exerciseId))
+const previous = computed(() => hints.value.previous)
+const last = computed(() => hints.value.last)
 
 // ---------- Ввод подхода ----------
 
@@ -30,15 +29,11 @@ const previous = computed(() => {
 function suggestedWeight() {
   const own = props.item.sets.filter(isWorkSet)
   if (own.length) return own[own.length - 1].weight
-  const prevWork = previous.value?.exercise.sets.filter(isWorkSet)
-  if (prevWork?.length) return prevWork[0].weight
-  const lastWork = lastSetsOfExercise(state.sessions, props.item.exerciseId, props.session.id)?.filter(isWorkSet)
-  if (lastWork?.length) return lastWork[0].weight
-  return props.item.sets[props.item.sets.length - 1]?.weight ?? 0
+  return last.value?.sets.at(-1).weight ?? props.item.sets.at(-1)?.weight ?? 0
 }
 
 function suggestedReps() {
-  return props.item.sets[props.item.sets.length - 1]?.reps ?? previous.value?.exercise.sets.filter(isWorkSet)[0]?.reps ?? 10
+  return props.item.sets.at(-1)?.reps ?? last.value?.sets.at(-1).reps ?? 10
 }
 
 // Черновик нового подхода. Отдельно от записанных подходов, пока не нажали «+ Подход».
@@ -85,15 +80,32 @@ function deleteSet() {
           :aria-controls="`exercise-body-${item.id}`"
           @click="emit('toggle')"
         >
-          <span aria-hidden="true">{{ active ? '▾' : '▸' }}</span>
-          <span class="exercise__name">{{ item.exerciseName }}</span>
-          <span
-            v-if="previous"
-            class="exercise__previous"
-            :title="`Прошлый цикл (${previous.session.cycle}, ${formatDateRu(previous.session.date)}): ${formatSets(previous.exercise.sets, '×') || '—'}`"
-          >прошлый: {{ formatSets(previous.exercise.sets, '×') || '—' }}</span>
+          <ChevronIcon />
+          <span class="exercise__summary">
+            <span class="exercise__name">{{ item.exerciseName }}</span>
+            <span v-if="last" class="exercise__previous">
+              {{ formatDateRu(last.session.date) }} · {{ last.text }}
+            </span>
+            <span v-if="previous && previous.text !== last?.text" class="exercise__previous">
+              Прошлый цикл · {{ formatDateRu(previous.session.date) }} · {{ previous.text }}
+            </span>
+          </span>
         </button>
       </h2>
+      <div v-if="active" class="workout-menu" @click.stop>
+        <button
+          class="workout-menu__toggle"
+          :aria-label="`Действия с упражнением «${item.exerciseName}»`"
+          :aria-expanded="menuOpen"
+          :aria-controls="`exercise-actions-${item.id}`"
+          @click="emit('toggle-menu')"
+        >⋮</button>
+        <div v-if="menuOpen" :id="`exercise-actions-${item.id}`" class="workout-menu__panel">
+          <button class="workout-menu__action workout-menu__action--danger" @click="emit('remove')">
+            Удалить упражнение
+          </button>
+        </div>
+      </div>
     </header>
 
     <!-- Скрываем без размонтирования, чтобы сохранять незаписанный ввод. -->
@@ -123,7 +135,7 @@ function deleteSet() {
       </div>
 
       <details class="exercise-options">
-        <summary class="exercise-options__toggle">Пометки и заметки</summary>
+        <summary class="exercise-options__toggle"><ChevronIcon />Пометки и заметки</summary>
         <div class="exercise-options__body">
           <p v-if="previous?.exercise.note" class="muted small">Заметка прошлого цикла: {{ previous.exercise.note }}</p>
           <div class="chips">
@@ -141,7 +153,6 @@ function deleteSet() {
             <span class="label">Заметка к упражнению</span>
             <input v-model="item.note" class="input" placeholder="Заметка к упражнению" />
           </label>
-          <button class="exercise-remove" @click="emit('remove')">Убрать упражнение</button>
         </div>
       </details>
 
@@ -152,7 +163,6 @@ function deleteSet() {
         </div>
       </template>
       <button v-else class="add-set" @click="addSet">Подход</button>
-
     </div>
   </section>
 </template>

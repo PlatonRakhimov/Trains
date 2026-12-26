@@ -57,7 +57,7 @@ const chartData = computed(() => {
         backgroundColor: color + '1a',
         fill: 'origin',
         tension: 0,
-        pointRadius: 4,
+        pointRadius: props.values.length > 40 ? 2 : 4,
         pointHoverRadius: 6,
         pointBackgroundColor: color,
         // Кольцо цвета фона вокруг точки — она читается и поверх линии.
@@ -99,7 +99,7 @@ const options = computed(() => {
       x: {
         grid: { display: false },
         border: { color: cssVar('--axis') },
-        ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
+        ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 10, autoSkipPadding: 12 },
       },
       y: {
         // Не от нуля: так видно изменения веса на 2,5 кг.
@@ -136,8 +136,10 @@ const crosshair = {
 <template>
   <figure class="chart">
     <figcaption class="chart__head">
-      <span class="chart__title">{{ title }}</span>
-      <span v-if="last != null" class="chart__last">последнее: <b>{{ fmt(last) }}</b> {{ unit }}</span>
+      <slot name="caption" :last="last">
+        <span class="chart__title">{{ title }}</span>
+        <span v-if="last != null" class="chart__last">последнее: <b>{{ fmt(last) }}</b> {{ unit }}</span>
+      </slot>
     </figcaption>
     <div class="chart__plot">
       <Line :data="chartData" :options="options" :plugins="[crosshair]" />

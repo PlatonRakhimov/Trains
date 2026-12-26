@@ -100,14 +100,3 @@ export function previousSameWorkout(sessions, { workoutId, weekNo, dayNo, cycle 
   }
   return null
 }
-
-// Последний раз, когда делали это упражнение (в любой тренировке) — для предзаполнения веса.
-export function lastSetsOfExercise(sessions, exerciseId, excludeId = null) {
-  for (let i = sessions.length - 1; i >= 0; i--) {
-    const s = sessions[i]
-    if (s.id === excludeId) continue
-    const ex = s.exercises.find((e) => e.exerciseId === exerciseId && e.sets.length > 0)
-    if (ex) return ex.sets
-  }
-  return null
-}

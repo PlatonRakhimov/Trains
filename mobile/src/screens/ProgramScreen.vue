@@ -1,4 +1,5 @@
 <script setup>
+import ChevronIcon from '../components/ChevronIcon.vue'
 // Редактор программы: недели и тренировки в них.
 // Изменения сразу сохраняются и НЕ трогают уже записанные тренировки:
 // в журнале хранится снимок упражнений на момент записи.
@@ -102,7 +103,7 @@ function workoutSummary(workout) {
             <br />
             <span class="muted small">{{ workoutSummary(workout) }}</span>
           </span>
-          <span class="muted">›</span>
+          <ChevronIcon />
         </button>
       </div>
 

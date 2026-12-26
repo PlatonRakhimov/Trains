@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineAsyncComponent } from 'vue'
 import { state, loadState, findSession, findWorkout, removeIfEmpty } from './store.js'
 import HomeScreen from './screens/HomeScreen.vue'
 import WorkoutScreen from './screens/WorkoutScreen.vue'
@@ -7,6 +7,8 @@ import ProgramScreen from './screens/ProgramScreen.vue'
 import WorkoutEditorScreen from './screens/WorkoutEditorScreen.vue'
 import ExercisesScreen from './screens/ExercisesScreen.vue'
 import DataScreen from './screens/DataScreen.vue'
+
+const AnalyticsScreen = defineAsyncComponent(() => import('./screens/AnalyticsScreen.vue'))
 
 // Простая «навигация» без библиотек. Текущий экран — обычный объект:
 //   { name: 'home' }
@@ -62,6 +64,7 @@ onMounted(async () => {
     <p v-if="state.saveError" class="banner banner--error">{{ state.saveError }}</p>
 
     <WorkoutScreen v-if="screen.name === 'workout'" :session-id="screen.sessionId" @back="back" />
+    <AnalyticsScreen v-else-if="screen.name === 'analytics'" @back="back" />
     <ProgramScreen
       v-else-if="screen.name === 'program'"
       @back="back"
@@ -74,6 +77,7 @@ onMounted(async () => {
     <HomeScreen
       v-else
       @open="(sessionId) => go({ name: 'workout', sessionId })"
+      @analytics="go({ name: 'analytics' })"
       @program="go({ name: 'program' })"
       @data="go({ name: 'data' })"
     />
