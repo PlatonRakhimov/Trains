@@ -9,6 +9,8 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme === 'system'
     ? (systemTheme.matches ? 'dark' : 'light')
     : theme
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
 }
 watch(() => state.settings.theme, applyTheme, { immediate: true, flush: 'sync' })
 systemTheme.addEventListener('change', applyTheme)

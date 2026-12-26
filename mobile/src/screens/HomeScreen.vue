@@ -1,14 +1,14 @@
 <script setup>
 import ChevronIcon from '../components/ChevronIcon.vue'
 import { ref, computed, watch } from 'vue'
-import { state, startSession, exportReminderDue, daysSinceExport } from '../store.js'
+import { state, startSession } from '../store.js'
 import { suggestNext, cycleForManualPick } from '@shared/order.js'
 import { weekLabel, workoutLabel } from '@shared/schema.js'
 import { journalMonths } from '@shared/history.js'
 import { todayISO, formatDateRu } from '@shared/date.js'
 import NumberStepper from '../components/NumberStepper.vue'
 
-const emit = defineEmits(['open', 'program', 'data', 'analytics'])
+const emit = defineEmits(['open', 'program', 'settings', 'analytics'])
 
 const weeks = computed(() => state.program.weeks)
 const next = computed(() => suggestNext(state.program, state.sessions))
@@ -90,18 +90,15 @@ function setsLabel(session) {
       <h1 class="screen__title">Тренировки</h1>
       <div class="row">
         <button class="btn btn--small" @click="emit('program')">Программа</button>
-        <button class="btn btn--small" @click="emit('data')">Данные</button>
+        <button class="btn settings-link" aria-label="Настройки" @click="emit('settings')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9.6 3.9 10.2 2h3.6l.6 1.9 2.2 1.3 2-.4 1.8 3.1-1.4 1.6v2.6l1.4 1.6-1.8 3.1-2-.4-2.2 1.3-.6 1.9h-3.6l-.6-1.9-2.2-1.3-2 .4-1.8-3.1L5 12.1V9.5L3.6 7.9l1.8-3.1 2 .4Z" transform="translate(0 1.2)" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </div>
     </div>
-
-    <!-- Мягкое напоминание о бэкапе: данные живут только на телефоне. -->
-    <button v-if="exportReminderDue()" class="card card--warn" @click="emit('data')">
-      <strong>Пора сделать экспорт</strong>
-      <span class="small">
-        {{ daysSinceExport() == null ? 'Экспорта ещё не было.' : `Последний — ${daysSinceExport()} дн. назад.` }}
-        Данные хранятся только на этом телефоне.
-      </span>
-    </button>
 
     <button v-if="todaySession" class="card card--action" @click="emit('open', todaySession.id)">
       <span class="muted">Продолжить сегодняшнюю</span>

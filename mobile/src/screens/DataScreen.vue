@@ -1,7 +1,7 @@
 <script setup>
 // Экспорт (он же бэкап) и восстановление из бэкапа.
 import { ref, computed, onMounted } from 'vue'
-import { state, daysSinceExport, exportReminderDue, replaceAllData } from '../store.js'
+import { state, replaceAllData } from '../store.js'
 import { exportAll } from '../exportFiles.js'
 import { parseBackup, backupSummary } from '@shared/backup.js'
 import { formatDateRu, toISODate } from '@shared/date.js'
@@ -15,13 +15,12 @@ const persisted = ref(null) // true / false / null (браузер не сооб
 
 const setCount = computed(() => state.sessions.reduce((n, s) => n + s.exercises.reduce((m, e) => m + e.sets.length, 0), 0))
 
-// «сегодня» / «вчера» / «5 дн. назад» / «ещё не было»
-const lastExportText = computed(() => {
-  const days = daysSinceExport()
-  if (days == null) return 'ещё не было'
-  if (days === 0) return 'сегодня'
-  if (days === 1) return 'вчера'
-  return `${days} дн. назад`
+const lastBackup = computed(() => {
+  const at = state.settings.lastExportAt
+  if (!at) return 'Резервных копий пока нет'
+  const date = new Date(at)
+  if (Number.isNaN(date.getTime())) return 'Дата последней копии неизвестна'
+  return 'Последняя копия · ' + formatDateRu(toISODate(date), true)
 })
 
 onMounted(async () => {
@@ -86,24 +85,15 @@ async function onFileChosen(event) {
       <h1 class="topbar__title">Данные</h1>
     </header>
 
-    <label class="card">
-      <strong class="card__title">Тема</strong>
-      <select class="input" v-model="state.settings.theme">
-        <option value="dark">Тёмная</option>
-        <option value="light">Светлая</option>
-        <option value="system">Как в системе</option>
-      </select>
-    </label>
-
     <p v-if="message" class="card notice">{{ message }}</p>
     <p v-if="error" class="card notice notice--error">{{ error }}</p>
 
     <section class="card">
-      <h2 class="card__title">Экспорт</h2>
-      <p :class="exportReminderDue() ? 'warn' : 'muted'">Последний экспорт: {{ lastExportText }}</p>
+      <h2 class="card__title">Резервная копия</h2>
+      <p class="muted">{{ lastBackup }}</p>
       <p class="muted small">
-        Всегда полный: журнал для анализа (<b>workouts_….csv</b>) и бэкап всего (<b>backup_….json</b>). Отправьте их себе в
-        мессенджер — любой последний файл бэкапа восстанавливает всё.
+        JSON содержит программу, журнал и настройки. CSV подходит для анализа на компьютере.
+        Сохрани копию за пределами телефона, чтобы можно было восстановить данные.
       </p>
       <button class="btn btn--primary btn--big" :disabled="busy" @click="runExport()">Поделиться файлами</button>
       <button class="btn" :disabled="busy" @click="runExport(true)">Скачать на телефон</button>

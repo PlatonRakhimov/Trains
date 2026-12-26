@@ -37,6 +37,20 @@
   --chip: #21262d;
 }
 
+:root[data-theme="graphite"] {
+  --bg: #101113;
+  --card: #1a1c1e;
+  --text: #f4f4f6;
+  --muted: #a2a4ad;
+  --border: #2c2d31;
+  --primary: #a4e49f;
+  --primary-text: #112314;
+  --primary-pressed: #84c982;
+  --accent: #a4e49f;
+  --series-1: #a4e49f;
+  --chip: #26282d;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -135,7 +149,14 @@ button {
   color: var(--accent);
 }
 
-.card--action, .card--warn {
+.home-header .settings-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  margin-right: -10px;
+}
+
+.card--action {
   background: transparent;
   border: 0;
   padding: 0;
@@ -541,16 +562,8 @@ button {
 
 /* ---------- Данные / уведомления ---------- */
 
-.card--warn .small {
-  color: var(--muted);
-}
-
-.card--warn strong,
 .warn {
   color: var(--hard);
-}
-
-.warn {
   margin: 0;
 }
 

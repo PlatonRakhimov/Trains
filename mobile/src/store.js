@@ -112,22 +112,6 @@ export function replaceAllData(backup) {
   }
 }
 
-// Сколько дней назад был последний экспорт (null — ещё ни разу).
-export function daysSinceExport() {
-  const at = state.settings.lastExportAt
-  if (!at) return null
-  return Math.floor((Date.now() - new Date(at).getTime()) / (24 * 60 * 60 * 1000))
-}
-
-// Пора ли напомнить про бэкап: есть записи и экспорта не было больше 7 дней.
-export const EXPORT_REMINDER_DAYS = 7
-
-export function exportReminderDue() {
-  if (state.sessions.length === 0) return false
-  const days = daysSinceExport()
-  return days == null || days > EXPORT_REMINDER_DAYS
-}
-
 // ---------- Помощники ----------
 
 export function findSession(id) {

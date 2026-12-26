@@ -58,10 +58,6 @@ function remove(exercise) {
     </header>
 
     <section class="card">
-      <NumberStepper v-model="state.settings.weightStep" label="Шаг веса кнопками ± (по умолчанию), кг" :step="0.5" :min="0.5" small />
-    </section>
-
-    <section class="card">
       <template v-for="ex in sorted" :key="ex.id">
         <button class="list-item" @click="toggle(ex.id)">
           <span>{{ ex.name }}</span>

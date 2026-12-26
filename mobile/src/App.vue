@@ -6,6 +6,7 @@ import WorkoutScreen from './screens/WorkoutScreen.vue'
 import ProgramScreen from './screens/ProgramScreen.vue'
 import WorkoutEditorScreen from './screens/WorkoutEditorScreen.vue'
 import ExercisesScreen from './screens/ExercisesScreen.vue'
+import SettingsScreen from './screens/SettingsScreen.vue'
 import DataScreen from './screens/DataScreen.vue'
 
 const AnalyticsScreen = defineAsyncComponent(() => import('./screens/AnalyticsScreen.vue'))
@@ -16,6 +17,7 @@ const AnalyticsScreen = defineAsyncComponent(() => import('./screens/AnalyticsSc
 //   { name: 'program' }                   — редактор программы
 //   { name: 'workoutEditor', workoutId }  — упражнения одной тренировки
 //   { name: 'exercises' }                 — справочник упражнений
+//   { name: 'settings' }                  — настройки дневника
 //   { name: 'data' }                      — экспорт и восстановление
 const HOME = { name: 'home' }
 const screen = ref(HOME)
@@ -73,13 +75,19 @@ onMounted(async () => {
     />
     <WorkoutEditorScreen v-else-if="screen.name === 'workoutEditor'" :workout-id="screen.workoutId" @back="back" />
     <ExercisesScreen v-else-if="screen.name === 'exercises'" @back="back" />
+    <SettingsScreen
+      v-else-if="screen.name === 'settings'"
+      @back="back"
+      @data="go({ name: 'data' })"
+      @exercises="go({ name: 'exercises' })"
+    />
     <DataScreen v-else-if="screen.name === 'data'" @back="back" />
     <HomeScreen
       v-else
       @open="(sessionId) => go({ name: 'workout', sessionId })"
       @analytics="go({ name: 'analytics' })"
       @program="go({ name: 'program' })"
-      @data="go({ name: 'data' })"
+      @settings="go({ name: 'settings' })"
     />
   </template>
 </template>
